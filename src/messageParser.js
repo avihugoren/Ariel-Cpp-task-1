@@ -138,10 +138,11 @@ function parseFilters(text) {
     filters.maxPrice = parseInt(betweenMatch[2]);
   }
 
-  // Cabin class
-  for (const [key, val] of Object.entries(CABIN_CLASSES)) {
+  // Cabin class — check longer/more-specific keys first to avoid 'economy' matching inside 'premium economy'
+  const cabinKeys = Object.keys(CABIN_CLASSES).sort((a, b) => b.length - a.length);
+  for (const key of cabinKeys) {
     if (lower.includes(key)) {
-      filters.cabinClass = val;
+      filters.cabinClass = CABIN_CLASSES[key];
       break;
     }
   }
@@ -261,12 +262,13 @@ function parseSearchCommand(text) {
 function detectIntent(text) {
   const lower = text.toLowerCase().trim();
 
+  // Check RESET before GREETING so "start over" doesn't match the 'start' in GREETING
+  if (/^(reset|clear|start over|new search)/.test(lower)) return 'RESET';
   if (/^(hi|hello|hey|start|menu|help)\b/.test(lower)) return 'GREETING';
   if (/^(search|find|look for|flights?|fly|book|show me flights?)/.test(lower)) return 'SEARCH';
   if (/^(filter|set|change|update|modify)\s+/.test(lower)) return 'SET_FILTER';
   if (/^(more|next|show more|page)/.test(lower)) return 'NEXT_PAGE';
   if (/^(back|previous|prev)/.test(lower)) return 'PREV_PAGE';
-  if (/^(reset|clear|start over|new search)/.test(lower)) return 'RESET';
   if (/^(status|my filters|current filters|show filters)/.test(lower)) return 'SHOW_FILTERS';
   if (/^\d+$/.test(lower)) return 'SELECT_RESULT';
   if (/^(cancel|stop|exit|quit)/.test(lower)) return 'CANCEL';
